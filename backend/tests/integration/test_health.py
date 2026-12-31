@@ -1,7 +1,10 @@
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.api.v1 import health
+from app.infrastructure.database.health import DatabaseReadiness
 from app.main import app
 
 client = TestClient(app)
@@ -21,12 +24,63 @@ def test_liveness_endpoint() -> None:
     assert response.json()["status"] == "alive"
 
 
-def test_readiness_endpoint() -> None:
+def test_readiness_endpoint(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(
+        health,
+        "check_database_readiness",
+        lambda: DatabaseReadiness.AVAILABLE,
+    )
+
     response = client.get("/api/v1/health/ready")
 
     assert response.status_code == 200
     assert response.json()["status"] == "ready"
     assert response.json()["scope"] == "api_foundation"
+    assert response.json()["database"] == "available"
+
+
+@pytest.mark.parametrize(
+    "database_state",
+    [
+        DatabaseReadiness.UNAVAILABLE,
+        DatabaseReadiness.NOT_CONFIGURED,
+    ],
+)
+def test_readiness_when_database_not_ready(
+    monkeypatch: pytest.MonkeyPatch,
+    database_state: DatabaseReadiness,
+) -> None:
+    monkeypatch.setattr(
+        health,
+        "check_database_readiness",
+        lambda: database_state,
+    )
+
+    response = client.get("/api/v1/health/ready")
+
+    assert response.status_code == 503
+    assert response.json()["status"] == "not_ready"
+    assert response.json()["database"] == database_state.value
+
+
+def test_liveness_with_database_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail_if_called():
+        pytest.fail("Liveness must not check the database.")
+
+    monkeypatch.setattr(
+        health,
+        "check_database_readiness",
+        fail_if_called,
+    )
+
+    response = client.get("/api/v1/health/live")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "alive"
 
 
 def test_not_found_error() -> None:
