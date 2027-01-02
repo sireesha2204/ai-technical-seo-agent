@@ -1,7 +1,6 @@
 """Automation goal and execution persistence models."""
 
 from datetime import datetime
-from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -22,31 +21,8 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
+from app.domain.execution_state import ExecutionState as ExecutionState
 from app.infrastructure.database.base import Base
-
-
-class ExecutionState(StrEnum):
-    """Canonical automation workflow states."""
-
-    CREATED = "CREATED"
-    VALIDATING = "VALIDATING"
-    PLANNING = "PLANNING"
-    RUNNING = "RUNNING"
-    INVESTIGATING = "INVESTIGATING"
-    AWAITING_USER_INPUT = "AWAITING_USER_INPUT"
-    AWAITING_APPROVAL = "AWAITING_APPROVAL"
-    PREPARING_MODIFICATION = "PREPARING_MODIFICATION"
-    MODIFYING = "MODIFYING"
-    VERIFYING = "VERIFYING"
-    RECOVERING = "RECOVERING"
-    REPORTING = "REPORTING"
-    COMPLETED = "COMPLETED"
-    PARTIALLY_COMPLETED = "PARTIALLY_COMPLETED"
-    BLOCKED = "BLOCKED"
-    FAILED = "FAILED"
-    CANCELLED = "CANCELLED"
-    ESCALATED = "ESCALATED"
-
 
 STATE_VALUES = ", ".join(f"'{state.value}'" for state in ExecutionState)
 

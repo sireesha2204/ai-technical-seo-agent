@@ -38,7 +38,11 @@ def register_exception_handlers(app: FastAPI) -> None:
                 "message": "Request validation failed.",
                 "details": [
                     {
-                        "field": ".".join(str(part) for part in error["loc"]),
+                        "field": (
+                            "request"
+                            if error["type"] == "extra_forbidden"
+                            else ".".join(str(part) for part in error["loc"])
+                        ),
                         "type": error["type"],
                     }
                     for error in exc.errors()
